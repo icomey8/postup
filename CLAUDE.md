@@ -1,4 +1,4 @@
-# fbball_tui
+# postup
 
 - Check with `go vet ./... && go test ./...`. A Stop hook runs this too.
 - Many tests read `testdata/fixtures/`, which is gitignored because the raw ESPN responses hold other league members' names. Without fixtures those tests skip instead of failing, so a green run can still miss things. Regenerate the fixtures with `go run ./cmd/fetchfixtures`, which needs live ESPN credentials.
