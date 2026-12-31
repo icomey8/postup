@@ -4,9 +4,9 @@ A Go client for the ESPN fantasy basketball API. It reads one league, and it mak
 
 ## Credentials
 
-`LoadCredentials` reads `espn_s2`, `swid`, and `league_id` from the Keychain service. The setup steps are in the [top-level README](../README.md).
+`LoadCredentials` reads `espn_s2`, `swid`, and `league_id` from the Keychain service. The app's sign-in screen saves them there with `SaveCredentials`. The steps are in the [top-level README](../README.md).
 
-ESPN answers an expired or missing cookie with HTTP 401 or 403. The client returns `ErrUnauthorized` for both.
+ESPN answers an expired or missing cookie with HTTP 401 or 403. The client returns `ErrUnauthorized` for both. A public league is the exception: ESPN answers its reads even when `espn_s2` is bad.
 
 ## Lineup moves
 

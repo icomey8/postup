@@ -19,8 +19,9 @@ const (
 	DefaultWriteURL = "https://lm-api-writes.fantasy.espn.com/apis/v3/games/fba"
 )
 
-// ErrUnauthorized means ESPN refused the cookies, usually because espn_s2 expired.
-var ErrUnauthorized = errors.New("espn: not authorized (espn_s2/SWID cookies missing or expired)")
+// ErrUnauthorized means ESPN refused the cookies, usually because espn_s2
+// expired. A wrong league id gets the same answer.
+var ErrUnauthorized = errors.New("ESPN refused your sign-in. To sign in again, run postup -sign-in")
 
 // Client reads one league in one season, and writes to it through WriteURL.
 type Client struct {

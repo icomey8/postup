@@ -26,6 +26,9 @@ import (
 // fetchedAt is when every test fetch finished.
 var fetchedAt = time.Date(2026, 12, 19, 20, 0, 0, 0, time.UTC)
 
+// errOffline is a failed fetch that has nothing to do with the sign-in.
+var errOffline = errors.New("no network")
+
 func newTestModel() model {
 	return model{client: espn.NewClient(espn.Credentials{SWID: "{ME}"}, 2027)}
 }
@@ -123,7 +126,7 @@ func TestLeagueDrawsThePlayoffLineUnderTheLastPlayoffSeed(t *testing.T) {
 }
 
 func TestLeagueShowsLoadError(t *testing.T) {
-	next, _ := openTab(newTestModel(), "League").Update(fetched[espn.League]{at: fetchedAt, err: espn.ErrUnauthorized})
+	next, _ := openTab(newTestModel(), "League").Update(fetched[espn.League]{at: fetchedAt, err: errOffline})
 	if got := view(next); !strings.Contains(got, "Could not load league") {
 		t.Fatalf("view = %q, want the load error", got)
 	}
@@ -254,7 +257,7 @@ func TestHeaderShowsLeagueAndWeekOnceLoadedIfTheyFit(t *testing.T) {
 		want bool
 	}{
 		{"loading", nil, false},
-		{"load failed", fetched[espn.League]{at: fetchedAt, err: espn.ErrUnauthorized}, false},
+		{"load failed", fetched[espn.League]{at: fetchedAt, err: errOffline}, false},
 		{"loaded", fetched[espn.League]{at: fetchedAt, val: league("Coom League")}, true},
 		{"loaded, no room", fetched[espn.League]{at: fetchedAt, val: league("The Extremely Long League Name That Keeps Going On")}, false},
 	} {
@@ -381,9 +384,9 @@ func TestMatchupsShowByeAlone(t *testing.T) {
 }
 
 func TestMatchupsShowLeagueLoadError(t *testing.T) {
-	m, _ := newTestModel().Update(fetched[espn.League]{at: fetchedAt, err: espn.ErrUnauthorized})
+	m, _ := newTestModel().Update(fetched[espn.League]{at: fetchedAt, err: errOffline})
 	got := view(openTab(m, "League"))
-	if !strings.Contains(got, espn.ErrUnauthorized.Error()) || strings.Contains(got, "Loading") {
+	if !strings.Contains(got, errOffline.Error()) || strings.Contains(got, "Loading") {
 		t.Fatalf("view = %q, want the league error and no loading line", got)
 	}
 }
@@ -744,9 +747,9 @@ func TestRosterShowsOnlyMyTeam(t *testing.T) {
 }
 
 func TestRosterShowsLeagueError(t *testing.T) {
-	m, _ := newTestModel().Update(fetched[espn.League]{at: fetchedAt, err: espn.ErrUnauthorized})
+	m, _ := newTestModel().Update(fetched[espn.League]{at: fetchedAt, err: errOffline})
 	got := view(openTab(m, "My Roster"))
-	if !strings.Contains(got, espn.ErrUnauthorized.Error()) || strings.Contains(got, "Loading") {
+	if !strings.Contains(got, errOffline.Error()) || strings.Contains(got, "Loading") {
 		t.Errorf("view = %q, want the league error and no loading line", got)
 	}
 }
@@ -1674,9 +1677,9 @@ func TestShownDayFollowsTheLeagueWhenItMovesOn(t *testing.T) {
 }
 
 func TestMyMatchupShowsLeagueError(t *testing.T) {
-	m, _ := newTestModel().Update(fetched[espn.League]{at: fetchedAt, err: espn.ErrUnauthorized})
+	m, _ := newTestModel().Update(fetched[espn.League]{at: fetchedAt, err: errOffline})
 	got := view(openTab(m, "My Matchup"))
-	if !strings.Contains(got, espn.ErrUnauthorized.Error()) || strings.Contains(got, "Loading") {
+	if !strings.Contains(got, errOffline.Error()) || strings.Contains(got, "Loading") {
 		t.Errorf("view = %q, want the league error and no loading line", got)
 	}
 }

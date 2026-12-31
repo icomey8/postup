@@ -109,7 +109,7 @@ func TestLiveRoundRefetchesScoresWithoutLoadingOrStatus(t *testing.T) {
 func TestFailedLiveRoundKeepsScoresAndClearsOnTheNext(t *testing.T) {
 	m := loadedModel(t)
 	next, _ := m.Update(tickMsg{m.tick})
-	next, _ = next.Update(fetched[[]espn.Matchup]{err: espn.ErrUnauthorized, at: time.Now()})
+	next, _ = next.Update(fetched[[]espn.Matchup]{err: errOffline, at: time.Now()})
 	got := view(next)
 	if !strings.Contains(got, "101.0") || !strings.Contains(got, "Refresh failed") {
 		t.Errorf("failed box score should keep 101.0 and show the failure:\n%s", got)
@@ -182,7 +182,7 @@ func TestWaitNoteEndsWithTheGap(t *testing.T) {
 func TestRefreshErrorOutranksTheWaitNote(t *testing.T) {
 	m := loadedModel(t)
 	m.lastFull = time.Now().Add(-4 * time.Second)
-	m.matchups.err = espn.ErrUnauthorized
+	m.matchups.err = errOffline
 	if got := statusRow(press(m, tea.KeyPressMsg{Code: 'r', Text: "r"})); !strings.HasPrefix(got, "Refresh failed") {
 		t.Errorf("status row = %q, want the refresh error", got)
 	}
@@ -194,7 +194,7 @@ func TestEndOfRoundReplacesTheScheduledTick(t *testing.T) {
 	before := m.tick
 	next := press(m, tea.KeyPressMsg{Code: 'r', Text: "r"})
 	next, _ = next.Update(fetched[[]espn.Game]{at: time.Now()})
-	next, cmd := next.Update(fetched[espn.League]{err: espn.ErrUnauthorized, at: time.Now()})
+	next, cmd := next.Update(fetched[espn.League]{err: errOffline, at: time.Now()})
 	if cmd == nil || next.(model).tick != before+1 {
 		t.Errorf("round ended with tick %d (was %d), want a new tick scheduled", next.(model).tick, before)
 	}

@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -20,19 +21,51 @@ import (
 
 func main() {
 	season := flag.Int("season", 2027, "season id: the year the NBA season ends")
+	signInAgain := flag.Bool("sign-in", false, "sign in again, for example to switch leagues")
 	flag.Parse()
 
 	creds, err := espn.LoadCredentials()
+	if *signInAgain || errors.Is(err, espn.ErrNotSignedIn) {
+		var ok bool
+		creds, ok, err = runSignIn(*season, espn.Credentials{})
+		if err == nil && !ok {
+			return // the user quit without signing in
+		}
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
-	m := model{client: espn.NewClient(creds, *season), snapshotPath: snapshotPath(creds.LeagueID, *season)}
+	// The app and the sign-in screen take turns until the user quits one.
+	for {
+		refused, err := runApp(creds, *season)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if !refused {
+			return
+		}
+		var ok bool
+		creds, ok, err = runSignIn(*season, creds)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if !ok {
+			return
+		}
+	}
+}
+
+// runApp shows the league until the user quits or ESPN refuses creds.
+func runApp(creds espn.Credentials, season int) (refused bool, err error) {
+	m := model{client: espn.NewClient(creds, season), snapshotPath: snapshotPath(creds.LeagueID, season)}
 	if s, ok := loadSnapshot(m.snapshotPath, time.Now()); ok {
 		m = m.seed(s)
 	}
-	if _, err := tea.NewProgram(m).Run(); err != nil {
-		log.Fatal(err)
+	final, err := tea.NewProgram(m).Run()
+	if err != nil {
+		return false, err
 	}
+	return final.(model).refused, nil
 }
 
 // result is one dataset. asOf is when val was fetched; zero means no value
@@ -50,6 +83,8 @@ type fetched[T any] struct {
 	err error
 	at  time.Time
 }
+
+func (f fetched[T]) failure() error { return f.err }
 
 // apply is the one merge rule: success replaces the value, failure keeps
 // it, and a request that started before the value held is dropped, so a
@@ -81,7 +116,10 @@ func fetch[T any](get func(context.Context) (T, error)) tea.Cmd {
 }
 
 type model struct {
-	client     *espn.Client
+	client *espn.Client
+	// refused is whether ESPN refused the sign-in, which closes the app so
+	// that main can show the sign-in screen.
+	refused    bool
 	activeTab  int
 	league     result[espn.League]
 	matchups   result[[]espn.Matchup]
@@ -150,6 +188,11 @@ func (m model) Init() tea.Cmd {
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// Every answer from ESPN has a failure method, so any of them can end here.
+	if r, ok := msg.(interface{ failure() error }); ok && errors.Is(r.failure(), espn.ErrUnauthorized) {
+		m.refused = true
+		return m, tea.Quit
+	}
 	switch msg := msg.(type) {
 	case tickMsg:
 		return m.onTick(msg)
@@ -304,6 +347,11 @@ const (
 )
 
 func (m model) View() tea.View {
+	// The last frame stays in the terminal, so leave nothing above the
+	// sign-in screen.
+	if m.refused {
+		return tea.NewView("")
+	}
 	pills := make([]string, len(tabs))
 	for i, t := range tabs {
 		n := strconv.Itoa(i + 1)
