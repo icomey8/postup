@@ -125,7 +125,7 @@ func TestSnapshotThatShouldNotShowLoadsAsNone(t *testing.T) {
 
 func TestApplyKeepsValueOnErrorAndReplacesOnSuccess(t *testing.T) {
 	old := result[int]{val: 1, asOf: evening}
-	failed := apply(old, fetched[int]{err: espn.ErrUnauthorized, at: evening.Add(time.Minute)})
+	failed := apply(old, fetched[int]{err: errOffline, at: evening.Add(time.Minute)})
 	if failed.val != 1 || !failed.asOf.Equal(evening) || failed.err == nil {
 		t.Errorf("after a failed fetch got %+v, want val 1 from %v with the error", failed, evening)
 	}
@@ -184,9 +184,9 @@ func TestSnapshotShowsMarkedUntilEveryDatasetIsLive(t *testing.T) {
 }
 
 func TestLiveErrorOverSnapshotKeepsThePage(t *testing.T) {
-	m, cmd := startedModel(t).Update(fetched[espn.League]{err: espn.ErrUnauthorized, at: time.Now()})
+	m, cmd := startedModel(t).Update(fetched[espn.League]{err: errOffline, at: time.Now()})
 	got := view(m)
-	if !strings.Contains(got, "Refresh failed: "+espn.ErrUnauthorized.Error()) {
+	if !strings.Contains(got, "Refresh failed: "+errOffline.Error()) {
 		t.Errorf("no failure status line:\n%s", got)
 	}
 	if !strings.Contains(got, "101.0") {

@@ -186,6 +186,8 @@ func (m model) pressEnter(rows []rosterRow) (model, tea.Cmd) {
 // moved is the message a lineup move sends back to Update.
 type moved struct{ err error }
 
+func (r moved) failure() error { return r.err }
+
 func (m model) sendMoves(moves []espn.LineupMove) tea.Cmd {
 	client, league := m.client, m.league.val
 	team := myTeamID(league, client.Creds.SWID)
